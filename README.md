@@ -13,7 +13,7 @@ ODS dosyası için bilgisayarda LibreOffice kurulu olmalıdır. Kurulu değilse 
 ## Kullanım
 
 ```
-python ders_programi.py
+python program.py
 ```
 
 Script başlarken test modunu sorar. `e` yazılırsa program rastgele verilerle otomatik dolar, `h` yazılırsa saatler tek tek sorulur.
