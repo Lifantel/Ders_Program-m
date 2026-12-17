@@ -31,19 +31,38 @@ def saat_etiketi(saat):
     return f"{saat:02d}:00 - {saat:02d}:50"
 
 
+GERI_KOMUTLARI = ("g", "geri")
+
+
+class Geri(Exception):
+    """Kullanıcı bir önceki saate dönmek istedi."""
+
+
+def girdi(mesaj):
+    deger = input(mesaj).strip()
+    if deger.lower() in GERI_KOMUTLARI:
+        raise Geri
+    return deger
+
+
+def kayit_ozeti(kayit):
+    metin, _ = kayit
+    return metin.replace("\n", " / ")
+
+
 def sor(gun, saat):
     print(f"\n{gun}  {saat_etiketi(saat)}")
-    ders = input("  Ders (b = boş, o = özel ders): ").strip()
+    ders = girdi("  Ders (b = boş, o = özel ders, g = geri): ")
 
     if ders.lower() in ("", "b", "boş", "bos"):
         return "Boş", "bos"
 
     if ders.lower() in ("o", "özel", "ozel"):
-        ad = input("  Özel ders hangi ders (boş geçilebilir): ").strip()
+        ad = girdi("  Özel ders hangi ders (boş geçilebilir): ")
         return (f"Özel Ders\n{ad}" if ad else "Özel Ders"), "ozel"
 
-    konu = input("  Konu: ").strip()
-    yapilacak = input("  Ne çözülecek: ").strip()
+    konu = girdi("  Konu: ")
+    yapilacak = girdi("  Ne çözülecek: ")
     metin = "\n".join(x for x in (ders, konu, yapilacak) if x)
     return metin, "ders"
 
@@ -71,10 +90,30 @@ def rastgele_sor():
 
 def program_topla(test=False):
     program = {}
+    slotlar = []
     for gun in GUNLER:
         baslangic = HAFTA_SONU_BASLANGIC if gun in HAFTA_SONU else HAFTA_ICI_BASLANGIC
         for saat in range(baslangic, BITIS):
-            program[(gun, saat)] = rastgele_sor() if test else sor(gun, saat)
+            slotlar.append((gun, saat))
+
+    i = 0
+    while i < len(slotlar):
+        gun, saat = slotlar[i]
+        if test:
+            program[(gun, saat)] = rastgele_sor()
+            i += 1
+            continue
+        try:
+            program[(gun, saat)] = sor(gun, saat)
+            i += 1
+        except Geri:
+            if i == 0:
+                print("  Geri gidilecek bir önceki kayıt yok.")
+                continue
+            i -= 1
+            onceki = slotlar[i]
+            print(f"\n  << Geri alındı: {onceki[0]} {saat_etiketi(onceki[1])}")
+            print(f"     Eski kayıt: {kayit_ozeti(program[onceki])}")
     return program
 
 
@@ -147,6 +186,7 @@ def main():
     if not test:
         print("Her saat için ders, konu ve çözülecek şeyi girin.")
         print("Her blok 50 dakika, ardından 10 dakika mola.")
+        print("Hata yaptıysanız herhangi bir soruda 'g' yazın: bir önceki saate dönüp yeniden girersiniz.")
     program = program_topla(test)
     excel_yaz(program)
     print(f"\nExcel dosyası: {DOSYA}")
